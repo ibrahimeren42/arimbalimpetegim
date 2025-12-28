@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sana Özel 24 Gün</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #2d1b4e 0%, #4a1942 50%, #6b1e3f 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .snow {
+            position: fixed;
+            top: -10px;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .snowflake {
+            position: absolute;
+            color: white;
+            font-size: 1.5em;
+            animation: fall linear infinite;
+            opacity: 0.7;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .header h1 {
+            color: #fff;
+            font-size: 3em;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(255, 182, 193, 0.5);
+        }
+
+        .header p {
+            color: #ffb6c1;
+            font-size: 1.3em;
+            font-style: italic;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .day-box {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 2px solid rgba(255, 182, 193, 0.3);
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.5s ease-out backwards;
+        }
+
+        .day-box:nth-child(1) { animation-delay: 0.1s; }
+        .day-box:nth-child(2) { animation-delay: 0.2s; }
+        .day-box:nth-child(3) { animation-delay: 0.3s; }
+        .day-box:nth-child(4) { animation-delay: 0.4s; }
+        .day-box:nth-child(5) { animation-delay: 0.5s; }
+        .day-box:nth-child(6) { animation-delay: 0.6s; }
+
+        .day-box:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: rgba(255, 182, 193, 0.8);
+            box-shadow: 0 15px 40px rgba(255, 182, 193, 0.3);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+        }
+
+        .day-box.opened {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .day-box.opened:hover {
+            transform: none;
+        }
+
+        .day-number {
+            font-size: 2.5em;
+            color: #ffb6c1;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .day-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .day-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9em;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #fff 0%, #ffe6f0 100%);
+            border-radius: 30px;
+            padding: 50px 40px;
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-size: 2em;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-day {
+            font-size: 1.2em;
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 2em;
+            color: #6b1e3f;
+            margin-bottom: 25px;
+        }
+
+        .modal-text {
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .modal-button {
+            background: linear-gradient(135deg, #6b1e3f 0%, #4a1942 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Georgia', serif;
+        }
+
+        .modal-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(107, 30, 63, 0.4);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .calendar-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                gap: 15px;
+            }
+            
+            .modal-content {
+                padding: 40px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="snow" id="snow"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>💕 24 Gün, 24 Sürpriz 💕</h1>
+            <p>Her gün seni daha çok seviyorum...</p>
+        </div>
+
+        <div class="calendar-grid" id="calendar"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">×</span>
+            <div class="modal-day" id="modalDay"></div>
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-text" id="modalText"></div>
+            <button class="modal-button" onclick="closeModal()" id="modalButton">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        const days = [
+            {
+                icon: "🎁",
+                title: "Özel Sürprizin!",
+                text: "Sana özel hazırladığım kar küresini görmek için butona tıkla!",
+                button: "Kar Küresini Gör",
+                link: "https://snow-globee.netlify.app/?mcp_token=eyJwaWQiOjQwNjEwMDgsInNpZCI6MTU2NTAxNTYzNywiYXgiOiI4NDA1NjkxYWUyM2ZjMWVjOWMwNTNkMGRmZWQ4Y2M3NiIsInRzIjoxNzY2OTM3NTUwLCJleHAiOjE3NjkzNTY3NTB9.QVWz0-b5nqbK3smsPsPOX3-FePsvoF0IaRisQOWYGJs&fbclid=PAQ0xDSwO-MyVleHRuA2FlbQIxMABzcnRjBmFwcF9pZA81NjcwNjczNDMzNTI0MjcAAae-9L_r1SxC87BngT7bNwZ_kzBUrNzGQI3ZjUE4MK2KwBgaI5L3iwMYDBgKxQ_aem_b62e9_cxxnJOpSnrcoJB6Q"
+            },
+            {
+                icon: "🌹",
+                title: "Seninle Her An",
+                text: "Seninle geçirdiğim her an, kalbimde sonsuza kadar yaşayacak bir hatıra. Gözlerinin içine baktığımda zamanın durduğunu hissediyorum."
+            },
+            {
+                icon: "💫",
+                title: "Yıldızımsın",
+                text: "En karanlık gecemde bile sen benim en parlak yıldızımsın. Işığınla hayatımı aydınlatıyorsun, seni seviyorum."
+            },
+            {
+                icon: "🌙",
+                title: "Gecenin Şiiri",
+                text: "Ay gibi aydınlatıyorsun karanlık gecelerimi, sen varsın ya bu dünya cennet gibi. Her gece uykuya dalmadan önce seni düşünüyorum."
+            },
+            {
+                icon: "☕",
+                title: "Sabah Kahvem",
+                text: "Her sabah uyandığımda ilk düşündüğüm sensin. Kahvem kadar sıcak, tatlın kadar tatlı, sen benim en güzel alışkanlığımsın."
+            },
+            {
+                icon: "🎵",
+                title: "Kalbimin Melodisi",
+                text: "Sen benim kalbimin en güzel şarkısısın. Her vuruşunda adını söylüyor, her nefesimde seni hissediyorum."
+            },
+            {
+                icon: "🌸",
+                title: "Bahar Gibi",
+                text: "Hayatıma bahar gibi girdin, her şeyi güzelleştirdin. Seninle her gün yeni bir başlangıç, her an yeni bir mucize."
+            },
+            {
+                icon: "✨",
+                title: "Sihirli Anlar",
+                text: "Seninle geçirdiğim her an sihirli. Gülüşün büyü gibi, bakışların主yü gibi, varlığın mucize gibi etkiledi beni."
+            },
+            {
+                icon: "🦋",
+                title: "Özgürlüğüm",
+                text: "Seninle kendim olabiliyorum. Sen benim en güvenli limanım, en özgür olduğum anlarsın. Seni seviyorum çünkü sen benim evimsin."
+            },
+            {
+                icon: "🌈",
+                title: "Renklerim",
+                text: "Sen hayatımın tüm renklerisin. Her gün seninle daha renkli, her an seninle daha anlamlı. Teşekkür ederim renk olduğun için."
+            },
+            {
+                icon: "💝",
+                title: "Kalbimin Sahibi",
+                text: "Kalbim artık sana ait. Her vuruşunda senin adını duyuyorum, her nefeste senin kokunu alıyorum. Sen benim her şeyimsin."
+            },
+            {
+                icon: "🌟",
+                title: "Rüyam",
+                text: "Sen benim en güzel rüyamsın ve asla uyanmak istemediğim tek rüya. Her gün seninle yaşamak bir rüya gibi geliyor."
+            },
+            {
+                icon: "🎨",
+                title: "Sanat Eserim",
+                text: "Seninle yaşadığım her an bir sanat eseri. Sen benim en güzel tablom, en anlamlı şiirim, en değerli eserimsin."
+            },
+            {
+                icon: "🕊️",
+                title: "Huzurum",
+                text: "Seninle huzur buldum. Kalabalıkta bile yalnızca senin sesini duyuyorum, kaosta bile seninle huzur içindeyim."
+            },
+            {
+                icon: "🎭",
+                title: "Gerçek Ben",
+                text: "Seninle en gerçek halimle var olabiliyorum. Maskeler düşüyor, duvarlar yıkılıyor. Sen benim aynamsın, gerçek yüzümü gösteren."
+            },
+            {
+                icon: "📖",
+                title: "Hikayemiz",
+                text: "Bizim hikayemiz en güzel aşk hikayesi. Her sayfası heyecan dolu, her cümlesi aşk dolu. Ve bu hikayenin sonu yok çünkü sonsuz."
+            },
+            {
+                icon: "🌺",
+                title: "Güzelliğin",
+                text: "Dünyanın en güzel çiçeği bile seninle kıyaslanamaz. Güzelliğin sadece dışında değil, ruhunda, kalbinde, her zerresinde."
+            },
+            {
+                icon: "🎈",
+                title: "Mutluluğum",
+                text: "Sen benim mutluluk kaynağımsın. Gülüşün yüzümü güldürüyor, sevgin kalbimi şenlendiriyor. Seninle her gün bayram."
+            },
+            {
+                icon: "🔥",
+                title: "Tutkum",
+                text: "Sana olan aşkım bir ateş gibi yanıyor içimde. Her gün daha da büyüyor, her an daha da güçleniyor. Sen benim tutkumsun."
+            },
+            {
+                icon: "🌻",
+                title: "Güneşim",
+                text: "Sen benim güneşimsin. Işığınla hayatımı aydınlatıyorsun, sıcaklığınla kalbimi ısıtıyorsun. Sensiz karanlık, seninle aydınlık."
+            },
+            {
+                icon: "💎",
+                title: "Değerlim",
+                text: "Sen benim en değerli hazineimsin. Tüm dünyanın serveti bile seninle kıyaslanamaz. Sen paha biçilemezsin çünkü sen eşsizsin."
+            },
+            {
+                icon: "🎪",
+                title: "Maceramız",
+                text: "Seninle yaşamak en büyük macera. Her gün yeni bir serüven, her an yeni bir keşif. Sonsuza kadar maceraperest kalalım."
+            },
+            {
+                icon: "🏰",
+                title: "Kraliçem",
+                text: "Sen benim kraliçemsin ve kalbim senin krallığın. Bu kalede tek hükümdar sensin, tek hükümdar her zaman sen olacaksın."
+            },
+            {
+                icon: "♾️",
+                title: "Sonsuza Dek",
+                text: "Seni sevmek sonsuzluğa yolculuk gibi. Başlangıcı var ama sonu yok. Sonsuza kadar seninle olmak istiyorum. Seni çok seviyorum! ❤️"
+            }
+        ];
+
+        const calendar = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const opened = JSON.parse(localStorage.getItem('openedDays') || '[]');
+
+        function createCalendar() {
+            days.forEach((day, index) => {
+                const box = document.createElement('div');
+                box.className = 'day-box' + (opened.includes(index) ? ' opened' : '');
+                box.innerHTML = `
+                    <div class="day-number">${index + 1}</div>
+                    <div class="day-icon">${day.icon}</div>
+                    <div class="day-label">Sürpriz</div>
+                `;
+                box.onclick = () => openDay(index);
+                calendar.appendChild(box);
+            });
+        }
+
+        function openDay(index) {
+            const day = days[index];
+            document.getElementById('modalDay').textContent = `Gün ${index + 1}`;
+            document.getElementById('modalTitle').textContent = day.title;
+            document.getElementById('modalText').textContent = day.text;
+            
+            const button = document.getElementById('modalButton');
+            if (day.link) {
+                button.textContent = day.button;
+                button.onclick = () => window.location.href = day.link;
+            } else {
+                button.textContent = 'Kapat';
+                button.onclick = closeModal;
+            }
+            
+            modal.classList.add('active');
+            
+            if (!opened.includes(index)) {
+                opened.push(index);
+                localStorage.setItem('openedDays', JSON.stringify(opened));
+                document.querySelectorAll('.day-box')[index].classList.add('opened');
+            }
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        modal.onclick = (e) => {
+            if (e.target === modal) closeModal();
+        };
+
+        // Kar efekti
+        function createSnowflake() {
+            const snowflake = document.createElement('div');
+            snowflake.className = 'snowflake';
+            snowflake.innerHTML = '❄';
+            snowflake.style.left = Math.random() * 100 + '%';
+            snowflake.style.animationDuration = (Math.random() * 3 + 5) + 's';
+            snowflake.style.opacity = Math.random() * 0.6 + 0.3;
+            document.getElementById('snow').appendChild(snowflake);
+
+            setTimeout(() => snowflake.remove(), 8000);
+        }
+
+        setInterval(createSnowflake, 300);
+        createCalendar();
+    </script>
+</body>
+</html>
